@@ -7,12 +7,12 @@ function App() {
   const [count, setCount] = useState(0);
 
   const [showDetected, setShowDetected] = useState(false);
-  const [showClean, setShowClean] = useState(false);
+  const [showCleanForm, setShowCleanForm] = useState(false);
+  const [sent, setSent] = useState(false);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
-  const [unlocked, setUnlocked] = useState(false);
 
   const [legalPanel, setLegalPanel] = useState("");
 
@@ -47,11 +47,11 @@ function App() {
     setVisualized(markedText || "No se detectaron caracteres ocultos.");
 
     setShowDetected(true);
-    setShowClean(false);
-    setUnlocked(false);
+    setShowCleanForm(false);
+    setSent(false);
   };
 
-  const cleanText = () => {
+  const prepareCleanText = () => {
     const cleaned = input
       .replace(hiddenCharsRegex, " ")
       .replace(/[ \t]+/g, " ")
@@ -59,11 +59,11 @@ function App() {
       .trim();
 
     setOutput(cleaned);
-    setShowClean(true);
-    setUnlocked(false);
+    setShowCleanForm(true);
+    setSent(false);
   };
 
-  const unlockCopy = async () => {
+  const sendCleanTextByEmail = async () => {
     if (!name.trim() || !email.trim()) {
       alert("Completá nombre y email");
       return;
@@ -89,19 +89,15 @@ function App() {
         },
         body: JSON.stringify({
           name: name.trim(),
-          email: email.trim()
+          email: email.trim(),
+          cleanedText: output
         })
       });
 
-      setUnlocked(true);
+      setSent(true);
     } catch (error) {
-      alert("Hubo un error enviando los datos.");
+      alert("Hubo un error enviando el texto. Probá de nuevo.");
     }
-  };
-
-  const copyText = async () => {
-    await navigator.clipboard.writeText(output);
-    alert("Texto copiado");
   };
 
   const renderLegalPanel = () => {
@@ -117,8 +113,7 @@ function App() {
           <ul>
             <li>No garantizamos resultados frente a herramientas de detección de IA.</li>
             <li>El usuario es responsable del contenido que procesa y utiliza.</li>
-            <li>Está prohibido usar la herramienta para fraude, spam, suplantación, engaño, manipulación maliciosa o actividades académicamente deshonestas.</li>
-            <li>El servicio puede cambiar, limitarse o discontinuarse sin aviso previo.</li>
+            <li>Está prohibido usar la herramienta para fraude, spam, suplantación, engaño o actividades académicamente deshonestas.</li>
           </ul>
         </div>
       );
@@ -129,23 +124,18 @@ function App() {
         <div className="legalPanel">
           <h3>Política de privacidad y protección de datos</h3>
           <p>
-            Los textos se procesan localmente en el navegador. No almacenamos,
-            leemos ni compartimos el contenido pegado en la herramienta.
+            El texto se procesa en el navegador y se envía únicamente para poder
+            entregar la versión limpia al email indicado.
           </p>
           <p>
-            Los datos personales proporcionados, como nombre y email, podrán ser
-            utilizados para enviarte comunicaciones, contenidos, herramientas,
-            promociones y ofertas comerciales propias o de terceros vinculadas a
-            productividad, inteligencia artificial, escritura, marketing digital,
-            automatización y servicios relacionados.
+            Nombre y email podrán usarse para enviar contenidos, herramientas,
+            novedades, promociones y ofertas relacionadas con productividad,
+            inteligencia artificial, escritura, marketing digital y automatización.
           </p>
           <ul>
-            <li>El texto ingresado no se guarda en nuestros servidores.</li>
-            <li>El nombre y email pueden usarse para enviar recursos, novedades, promociones y ofertas relacionadas.</li>
             <li>No vendemos el contenido procesado por los usuarios.</li>
-            <li>Podés solicitar la baja de comunicaciones comerciales cuando quieras.</li>
-            <li>Podés solicitar acceso, rectificación, actualización, inclusión o supresión de tus datos personales.</li>
-            <li>El tratamiento de datos personales se realizará conforme a la normativa aplicable de protección de datos personales, incluyendo la Ley N.º 18.331 de Uruguay, cuando corresponda.</li>
+            <li>Podés solicitar baja de comunicaciones comerciales cuando quieras.</li>
+            <li>El tratamiento de datos se realizará conforme a la normativa aplicable, incluyendo la Ley N.º 18.331 de Uruguay cuando corresponda.</li>
           </ul>
         </div>
       );
@@ -155,15 +145,10 @@ function App() {
       return (
         <div className="legalPanel">
           <h3>Uso aceptable</h3>
-          <p>
-            UniCleaner debe usarse para mejorar compatibilidad, limpieza,
-            legibilidad y formato de textos digitales.
-          </p>
           <ul>
-            <li>No debe usarse para evadir controles, políticas de plataformas o sistemas de evaluación.</li>
-            <li>No debe usarse para producir spam, phishing, contenido engañoso o suplantación de identidad.</li>
-            <li>No debe usarse para infringir normas académicas, laborales o legales.</li>
-            <li>La herramienta no reemplaza revisión humana ni asesoramiento profesional.</li>
+            <li>No usar para fraude, spam, phishing o suplantación.</li>
+            <li>No usar para evadir políticas de plataformas o sistemas de evaluación.</li>
+            <li>No usar para actividades académicamente deshonestas.</li>
           </ul>
         </div>
       );
@@ -210,7 +195,7 @@ function App() {
         <section className="toolCard">
           <div className="toolHeader">
             <h2>1. Pegá tu texto original</h2>
-            <span>Tu texto no se guarda</span>
+            <span>Tu texto no se guarda públicamente</span>
           </div>
 
           <textarea
@@ -219,8 +204,8 @@ function App() {
             onChange={(e) => {
               setInput(e.target.value);
               setShowDetected(false);
-              setShowClean(false);
-              setUnlocked(false);
+              setShowCleanForm(false);
+              setSent(false);
             }}
           />
 
@@ -248,36 +233,30 @@ function App() {
 
             <button
               className="primaryButton"
-              onClick={cleanText}
+              onClick={prepareCleanText}
             >
               Limpiar texto
             </button>
           </section>
         )}
 
-        {showClean && (
+        {showCleanForm && (
           <section className="toolCard cleanResult">
             <div className="toolHeader">
-              <h2>3. Texto limpio y formateado</h2>
+              <h2>3. Recibí tu texto limpio por email</h2>
               <span className="green">
-                Listo para copiar
+                Texto procesado
               </span>
             </div>
 
-            <textarea
-              value={output}
-              readOnly
-              placeholder="Tu texto limpio aparecerá acá..."
-            />
-
-            {!unlocked ? (
+            {!sent ? (
               <div className="leadBox">
                 <h3>
-                  Completá tus datos para copiar el texto limpio
+                  Te enviamos la versión limpia a tu email
                 </h3>
 
                 <p>
-                  Te dejamos copiar la versión limpia después de completar estos datos.
+                  Así verificamos que el correo sea real y podés guardar el resultado.
                 </p>
 
                 <input
@@ -311,22 +290,22 @@ function App() {
 
                 <button
                   className="unlockButton"
-                  onClick={unlockCopy}
+                  onClick={sendCleanTextByEmail}
                 >
-                  Enviar y habilitar copia
+                  Recibir texto limpio por email
                 </button>
 
                 <div className="unlockNote">
-                  Tus datos serán tratados conforme a la normativa aplicable de protección de datos personales, incluyendo la Ley N.º 18.331 de Uruguay, cuando corresponda.
+                  Tus datos serán tratados conforme a la normativa aplicable de protección de datos personales.
                 </div>
               </div>
             ) : (
-              <button
-                className="copyButton"
-                onClick={copyText}
-              >
-                Copiar texto limpio
-              </button>
+              <div className="leadBox">
+                <h3>Listo. Te enviamos el texto limpio.</h3>
+                <p>
+                  Revisá tu bandeja de entrada. Si no aparece, mirá spam o promociones.
+                </p>
+              </div>
             )}
           </section>
         )}
